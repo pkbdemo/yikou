@@ -62,8 +62,8 @@ const Bal=(()=>{
   const path=p=>'M'+p.map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join('L')+'Z';
   const quad=(a,c,b,n)=>{const o=[];for(let i=1;i<=n;i++){const t=i/n,u=1-t;o.push([u*u*a[0]+2*u*t*c[0]+t*t*b[0],u*u*a[1]+2*u*t*c[1]+t*t*b[1]])}return o};
   const even=(p,st)=>{const o=[p[0]];let g=0;for(let i=1;i<p.length;i++){g+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);if(g>=st){o.push(p[i]);g=0}}return o};
-  function round(a,b,tip,r,sq){
-    const n=sq?14:Math.min(7.5,2.7+Math.max(0,a/b-1.7)*.8),N=1500,f1=r()*6,f2=r()*6;let p=[];for(let i=0;i<N;i++){const t=-Math.PI+i/N*Math.PI*2,c=Math.cos(t),s=Math.sin(t),k=1+.007*Math.sin(3*t+f1)+.004*Math.sin(5*t+f2);p.push([a*k*Math.sign(c)*Math.abs(c)**(2/n),b*k*Math.sign(s)*Math.abs(s)**(2/n)])}
+  function round(a,b,tip,r,n){
+    const N=1500,f1=r()*6,f2=r()*6;let p=[];for(let i=0;i<N;i++){const t=-Math.PI+i/N*Math.PI*2,c=Math.cos(t),s=Math.sin(t),k=1+.007*Math.sin(3*t+f1)+.004*Math.sin(5*t+f2);p.push([a*k*Math.sign(c)*Math.abs(c)**(2/n),b*k*Math.sign(s)*Math.abs(s)**(2/n)])}
     p=even(p,3);if(!tip)return path(p);
     const hw=Math.min(12,a*.16),x0=Math.max(-a*.66,Math.min(a*.66,tip[0]*.62)),i0=p.findIndex(q=>q[1]<0&&q[0]>x0-hw),i1=p.findIndex((q,i)=>i>i0&&q[1]<0&&q[0]>x0+hw);if(i0<1||i1<0)return path(p);
     const A=p[i0-1],B=p[i1],T=tip,s=Math.sign(T[0]-x0)||1,k=s*Math.min(13,Math.abs(T[1]-A[1])*.16),c1=[(A[0]+T[0])/2-k,(A[1]+T[1])/2],c2=[(B[0]+T[0])/2-k,(B[1]+T[1])/2];
@@ -81,34 +81,79 @@ const Bal=(()=>{
   const FLAT={cap:1,rec:1,flour:1,note:1};
   function draw(){
     if(!cur||!shown('ui'))return;const{kind,k,seed}=cur,b=$('bal'),[W,H]=Stage.size,fs=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--fs')),flat=FLAT[kind],px=kind=='shout'?fs*1.75:flat?fs*1.05:fs*1.3,py=kind=='shout'?fs*1.35:flat?fs*.78:fs*.98;
-    b.style.padding=`${py}px ${px}px`;b.style.maxWidth=Math.min(W-26,fs*(flat?30:27))+'px';const w=b.offsetWidth,h=b.offsetHeight,sd=cur.side;let sh=Math.max(0,Math.min((W-w)/2-16,W*(Stage.port?.075:.135)))*(sd=='L'?-1:sd=='R'?1:0);b.style.left=sh+'px';
+    const mw=Math.min(W-26,fs*(flat?30:27)),fit=mw+'/'+fs;const bulge=(a,h,L)=>kind=='shout'?2:kind=='mind'?Math.min(6.5,2.5+Math.max(0,a/h-1.7)*.7):Math.min(7.5,2.7+Math.max(0,a/h-1.7)*.8+Math.max(0,L-4)*.35);b.style.padding=`${py}px ${px}px`;b.style.maxWidth=mw+'px';if(cur.fit!=fit&&TX){cur.fit=fit;b.style.minWidth='';const pitch=parseFloat(getComputedStyle($('tx')).lineHeight),lim=(L,a)=>{const h=L*pitch/2+py,n=bulge(a,h,L);return Array.from({length:L},(_,l)=>2*(a*(1-Math.min(.99,(Math.abs(l-(L-1)/2)*pitch+fs*.42)/h)**n)**(1/n)-4))};
+      TX.wrap(mw-2*px,false,flat?null:L=>lim(L,mw/2));if(!flat){const r=TX.rows,L=r.length;let a=Math.max(...r)/2+px;while(a<mw/2&&lim(L,a).some((x,l)=>r[l]>x))a+=2;b.style.minWidth=Math.min(mw,2*a)+'px'}}
+    const w=b.offsetWidth,h=b.offsetHeight,sd=cur.side;let sh=Math.max(0,Math.min((W-w)/2-16,W*(Stage.port?.075:.135)))*(sd=='L'?-1:sd=='R'?1:0);b.style.left=sh+'px';
     let r=b.getBoundingClientRect();const g=$('g').getBoundingClientRect(),u=$('bs').getBoundingClientRect();if(!Stage.port&&u.width&&r.top-fs*.7<u.bottom&&r.right>u.left-8){const d=Math.min(r.right-u.left+8,r.left-g.left-10);if(d>0){sh-=d;b.style.left=sh+'px';r=b.getBoundingClientRect()}}
     const cx=(W/2+sh),cy=r.bottom-g.top-h/2,m=kind=='cap'||kind=='rec'?null:cur.to||Stage.mouth(k);let tip=null;
     if(m&&!flat){const dx=m[0]-cx,dy=Math.min(-h/2-10,m[1]-cy),len=Math.min(Stage.port?62:96,Math.max(26,(-dy-h/2)*.6)),t=(h/2+len)/-dy;tip=[Math.max(-w*.62,Math.min(w*.62,dx*Math.min(1,t*1.05))),-h/2-len]}
-    const q=R(seed),d=kind=='shout'?shout(w/2,h/2,tip,q):kind=='mind'?cloud(w/2,h/2,q,fs):flat?box(w/2,h/2,q):round(w/2,h/2,tip,q),tr=`translate(${w/2} ${h/2})`;let D=d;
+    const q=R(seed),d=kind=='shout'?shout(w/2,h/2,tip,q):kind=='mind'?cloud(w/2,h/2,q,fs):flat?box(w/2,h/2,q):round(w/2,h/2,tip,q,bulge(w/2,h/2,TX?TX.rows.length:1)),tr=`translate(${w/2} ${h/2})`;let D=d;
     if(kind=='mind'&&tip)for(const[j,s]of[[.2,.42],[.56,.3],[.88,.2]]){const X=tip[0]*(.55+.45*j),Y=-h/2-fs*.45-(-tip[1]-h/2)*j,z=fs*s;D+=`M${X-z} ${Y}a${z} ${z*.86} 0 1 0 ${2*z} 0a${z} ${z*.86} 0 1 0 ${-2*z} 0Z`}
     const b0=$('b0'),b1=$('b1'),b2=$('b2');b0.setAttribute('d',D);b0.setAttribute('transform',`translate(${w/2+2.4} ${h/2+3.4})`);b1.setAttribute('d',D);b1.setAttribute('transform',tr);b2.setAttribute('d',d);b2.setAttribute('transform',tr);
     b1.setAttribute('fill',kind=='rec'?'#efe4cc':kind=='flour'?'#f7f3ea':kind=='note'?'#fbf6e6':'#fffdf7');b1.setAttribute('stroke-dasharray',kind=='soft'?'7 6':'none');b2.style.display=flat?'none':'';
     const t=$('who');t.hidden=!cur.tag;t.style.left=sd=='R'?'auto':Math.max(10,w*.07)+'px';t.style.right=sd=='R'?Math.max(10,w*.07)+'px':'auto';t.style.top=-fs*.62+'px'}
-  return{draw,set(o){cur=o;$('bal').className=o.kind;$('who').firstChild.textContent=o.tag||'';const b=$('bal');b.style.animation='none';b.offsetWidth;b.style.animation='';draw()}}
+  return{draw,set(o){cur=o;$('bal').className=o.kind;$('who').firstChild.textContent=o.tag||'';const b=$('bal');b.style.animation='none';draw();b.offsetWidth;b.style.animation=''}}
 })();
 {const s=$('bal').querySelector('svg');s.insertAdjacentHTML('afterbegin','<defs><pattern id="dt" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="3.5" cy="3.5" r="1.5" fill="#cf5446"/></pattern><linearGradient id="fd" x1="0" y1="0" x2=".25" y2="1"><stop offset=".62" stop-color="#000"/><stop offset="1" stop-color="#777"/></linearGradient><mask id="mk" maskContentUnits="objectBoundingBox"><rect width="1" height="1" fill="url(#fd)"/></mask></defs>');$('b0').setAttribute('fill','#1f1815');$('b1').setAttribute('stroke','#1f1815');$('b1').setAttribute('stroke-width','2.7');$('b1').setAttribute('stroke-linejoin','round');$('b2').setAttribute('fill','url(#dt)');$('b2').setAttribute('mask','url(#mk)')}
 
-/* 字：在標點後面換行，一個一個出來，點一下全部出來。括號裡的動作用小字 */
-const clause=t=>t.match(/（[^）]*）|[^，。？！…、（]+[，。？！…、」]*|[，。？！…、」]+/g)||[t];
-function lay(p,t,cue){const cs=[];p.className='';p.replaceChildren();if(cue){const s=el('small','','（'+cue+'）');p.append(s)}clause(t).forEach(w=>{const s=el('span'),a=w[0]=='（';[...w].forEach(c=>{const i=el('i','',c);s.append(i);cs.push(i)});if(a){const m=el('em');m.append(s);p.append(m)}else p.append(s)});return cs}
+/* 字：台詞和括號裡的動作排成同一段，只在停頓的地方換行，每一行差不多長。一句比一行還長，才在詞和詞中間換（BRK 裡用 | 標好的地方） */
+const Flow=(()=>{
+  const X=1e6,open=/[（「『《〈]/,shut=/[，。？！…、：；）」』》〉—]/,stop=/[。？！]/;
+  /* 每個字後面換行要付多少代價，X 是不能換 */
+  function price(c){
+    const n=c.length,k=Array(n).fill(X),t=c.join('');let act=0,len=0,lead=true,from=0;
+    for(const y of typeof BRK=='object'?BRK:[]){const x=y.includes('<')?sub(y):y,at=t.indexOf(x.replace(/\|/g,''));if(at>=0){let q=at-1;for(const z of x)if(z=='|')k[q]=14;else q++}}
+    for(let i=0;i<n-1;i++){const a=c[i],b=c[i+1];if(a=='（'){const m=t.indexOf('）',i)-i;act=m<12?5:m<16?3:1}
+      if(a=='…'){if(c[i-1]!='…')from=len;len=0}else if(shut.test(a)||open.test(a)||a=='　'){from=len;len=0}else{len++;lead=false}
+      if(a!='…'&&(stop.test(a)||a=='）'))lead=true;
+      if(open.test(a)||shut.test(b)&&!(b=='…'&&/[。？！）]/.test(a)))k[i]=X;
+      else if(b=='（'||a=='）')k[i]=.4;
+      else if(a=='　')k[i]=.3;
+      else if(a=='…')k[i]=lead?X:.4;
+      else if(stop.test(a))k[i]=act;
+      else if(/[，、：；]/.test(a))k[i]=from&&t.slice(i-from,i)==t.slice(i+1,i+1+from)?6:from<3&&!act?(a=='、'?4:3.6):act||.6;
+      else if(/[」』》〉]/.test(a))k[i]=stop.test(c[i-1])?.4:3;
+      else if(b=='「')k[i]=2;
+      if(a=='）')act=0}
+    k[n-1]=0;return k}
+  /* 把字放進 p，回傳一個一個的字，還有 wrap(一行的長度)：量每個字的位置，挑出最勻的換行法。shape(幾行) 會說每一行可以多長，因為對話框上下是圓的。直排（v）時句尾的標點可以掛出去。不得不拆開詞的時候回傳 true */
+  return function(p,t){const c=[...t],n=c.length,cost=price(c),cs=[];let m=null;
+    c.forEach((x,i)=>{const e=el('i',x=='（'?'L':x=='）'?'R':'',x);if(x=='（'){m=el('em');p.append(m)}e.act=!!m;(m||p).append(e);cs.push(e);if(x=='）')m=null});
+    const is=(i,x)=>c[i]==x;let rows=[];
+    function wrap(room,v,shape){
+      p.querySelectorAll('br').forEach(b=>b.remove());cs.forEach(e=>e.classList.remove('h'));if(!n)return false;
+      const b=$('bal'),z=v?1:b.getBoundingClientRect().width/b.offsetWidth||1,q=cs.map(e=>{const r=e.getBoundingClientRect();return v?[r.top,r.bottom,r.height]:[r.left/z,r.right/z,r.width/z]}),
+        x0=q.map((r,i)=>r[0]+(is(i,'（')?r[2]*.41:0)),x1=q.map((r,i)=>r[1]-(is(i,'）')?r[2]*.23:is(i,'　')?r[2]:v&&'，。、'.includes(c[i])?r[2]*.6:0)),em=q[n-1][2];
+      const solve=(k,shape)=>{const at=[0];for(let i=0;i<n;i++)if(k[i]<X)at.push(i+1);const m=at.length,full=at.map(i=>i>0&&k[i-1]==0),w=at.map((a,i)=>at.map((b,j)=>j>i?x1[b-1]-x0[a]:0)),T=new Set();
+        for(let i=0;i<m;i++)for(let j=i+1;j<m&&w[i][j]<=room+2;j++)T.add(Math.ceil(w[i][j]/3)*3);
+        let few=0;for(let i=0;i<m-1;few++){let j=i;while(j<m-1&&w[i][j+1]<=room+2)j++;if(j==i)return null;i=j}
+        let best=null;for(let L=few;L<m;L++){if(best&&(best.c<=3*L||L>few+3))break;
+          for(const t of T){if(t*L<w[0][m-1]*.93)continue;const lim=shape?shape(L):null;let f=Array(m).fill(Infinity);f[0]=0;const pv=[];
+            for(let l=0;l<L;l++){const g=Array(m).fill(Infinity),v=[],cap=Math.min(t,room+2,lim?lim[l]:1e9);for(let j=l+1;j<m;j++)for(let i=j-1,mid=0;i>=l;i--){if(i<j-1&&full[i+1])mid=1.6;const x=w[i][j];if(x>cap)break;if(f[i]==Infinity)continue;
+              const last=j==m-1,r=(cap-x)/cap,c=f[i]+3+(last?0:k[at[j]-1])+r*r*(last?4:6-l*.05)+(full[j]?0:mid)+(m>2&&x<em*2.6&&i?1.5:0);if(c<g[j]){g[j]=c;v[j]=i}}f=g;pv.push(v)}
+            const c=f[m-1];if(c<Infinity&&(!best||c<best.c-1e-6)){const o=[];for(let j=m-1,l=L-1;l>0;l--){j=pv[l][j];o.push(at[j])}best={c,o}}}}
+        return best};
+      let g=solve(cost,shape)||shape&&solve(cost),torn=false;if(!g){torn=true;const k=cost.map((k,i)=>k<X?k:i<n-1&&!open.test(c[i])&&!shut.test(c[i+1])?40:X);g=solve(k,shape)||solve(k)}
+      rows=[];if(g){const e=[0,...g.o,n];for(let i=1;i<e.length;i++)rows.push(x1[e[i]-1]-x0[e[i-1]])}
+      if(g)for(const i of g.o){if(is(i-1,'　'))cs[i-1].classList.add('h');cs[i-1].after(el('br'))}
+      return torn}
+    return{cs,wrap,get rows(){return rows}}}})();
+let TX=null;
 function type(cs){
   $('nx').hidden=true;return new Promise(r=>{let n=0,id;if(skip){cs.forEach(c=>c.classList.add('s'));return r()}const end=()=>{clearTimeout(id);cs.forEach(c=>c.classList.add('s'));typing=null;r()};typing=end;
-    const go=()=>{if(n>=cs.length)return end();const c=cs[n++];c.classList.add('s');const h=c.textContent;id=setTimeout(go,CALM?4:h=='。'||h=='？'||h=='！'?140:h=='，'||h=='、'?90:h=='…'?65:28)};go()})}
+    const go=()=>{if(n>=cs.length)return end();const c=cs[n++];c.classList.add('s');const h=c.textContent;id=setTimeout(go,CALM?4:h=='）'?150:c.act?12:h=='。'||h=='？'||h=='！'?140:h=='，'||h=='、'?90:h=='…'?65:28)};go()})}
 const next=t=>{if(skip)return wait(26);const me=run;let id,n=0;const a=new Promise(y=>{id=setInterval(()=>{if(me!=run)return clearInterval(id);if(P.auto&&!shown('menu')&&!document.hidden&&(n+=100)>=850+t.length*75)y()},100)});return live(Promise.race([tapped(),a])).then(()=>{clearInterval(id);poke=null;Snd.sting('tick',.12)})};
 const PITCH={知:1,妃:1.189,帝:.667,曄:.75,太:.89,相:.6,崔:.84,祿:.94,常:.7,秦:.63};
 async function line(k,tag,t,o={}){
-  $('ui').hidden=false;const cs=lay($('tx'),t,o.cue);$('say').textContent=(tag?tag+'：':'')+(o.cue?'（'+o.cue+'）':'')+t;LOG.push([tag||(o.kind=='mind'?'心裡':''),(o.cue?'（'+o.cue+'）':'')+t]);
-  Bal.set({k,tag,kind:o.kind||'say',side:o.side??Stage.side(k),to:o.to,seed:1+(t.length*7919+t.charCodeAt(0))%99991});if([...$('tx').querySelectorAll('span')].some(s=>s.offsetWidth>$('tx').offsetWidth+2)){$('tx').className='run';Bal.draw()}
+  $('ui').hidden=false;$('tx').replaceChildren();TX=Flow($('tx'),(o.cue?'（'+o.cue+'）':'')+t);const cs=TX.cs;$('say').textContent=(tag?tag+'：':'')+(o.cue?'（'+o.cue+'）':'')+t;LOG.push([tag||(o.kind=='mind'?'心裡':''),(o.cue?'（'+o.cue+'）':'')+t]);
+  Bal.set({k,tag,kind:o.kind||'say',side:o.side??Stage.side(k),to:o.to,seed:1+(t.length*7919+t.charCodeAt(0))%99991});
   if(!skip)Snd.sting('pick',o.kind=='mind'||o.kind=='cap'?.09:.15,PITCH[k]||.9);await live(type(cs));$('nx').hidden=false;await next(t);$('nx').hidden=true}
 /* 整頁的心裡話 */
-const fitMind=()=>{const m=$('mind'),p=m.querySelector('p');if(!m.classList.contains('s'))return;p.style.fontSize='';for(let z=parseFloat(getComputedStyle(p).fontSize);z>13&&p.offsetWidth>m.clientWidth*(Stage.port?.94:.41);)p.style.fontSize=--z+'px'};
-async function page(t){$('ui').hidden=true;Snd.inside(true);const m=$('mind'),p=m.querySelector('p');const cs=[];p.replaceChildren(...t.match(/[^。？！]+[。？！]*/g).map(w=>{const q=el('span');[...w].forEach(c=>{const i=el('i','',c);q.append(i);cs.push(i)});return q}));LOG.push(['心裡',t]);$('say').textContent=t;m.classList.add('s');fitMind();sfx('bell',.32);await wait(420);await live(type(cs));await next(t);m.classList.remove('s');Snd.inside(false);await wait(260)}
+let MD=[];
+const fitMind=()=>{const m=$('mind'),p=m.querySelector('p');if(!m.classList.contains('s'))return;p.style.fontSize='';for(let z=parseFloat(getComputedStyle(p).fontSize);;){
+  p.style.height='9999px';const g=getComputedStyle(p),room=p.clientHeight-parseFloat(g.paddingTop)-parseFloat(g.paddingBottom);p.style.height='';let torn=false;for(const f of MD)torn=f.wrap(room,true)||torn;
+  if(z<=13||!(p.offsetWidth>m.clientWidth*(Stage.port?.94:.41)||torn&&z>17))return;p.style.fontSize=--z+'px'}};
+async function page(t){$('ui').hidden=true;Snd.inside(true);const m=$('mind'),p=m.querySelector('p');p.replaceChildren();MD=t.match(/[^。？！]+[。？！]*/g).map(w=>{const q=el('span');p.append(q);return Flow(q,w)});const cs=MD.flatMap(f=>f.cs);LOG.push(['心裡',t]);$('say').textContent=t;m.classList.add('s');fitMind();sfx('bell',.32);await wait(420);await live(type(cs));await next(t);m.classList.remove('s');Snd.inside(false);await wait(260)}
 function rush(){if(CALM)return;const g=$('rush');g.classList.remove('go');g.getBoundingClientRect();g.classList.add('go');shake()}
 function shake(){if(!CALM)$('cam').animate([{transform:'translate(0,0)'},{transform:'translate(-7px,4px)'},{transform:'translate(6px,-5px)'},{transform:'translate(-3px,3px)'},{transform:'translate(0,0)'}],{duration:260})}
 function boom(t,x=.5,y=.3,s=.8,r=-9){const o=$('boom');o&&o.remove();const e=el('div','',t),[W,H]=Stage.size;e.id='boom';e.setAttribute('aria-hidden','true');e.style.cssText=`left:${x*100}%;top:${y*100}%;font-size:${Math.min(W*.22,H*.2)*s}px;--r:${r}deg`;$('cam').append(e);setTimeout(()=>e.remove(),1200)}
@@ -121,7 +166,7 @@ const poked_=()=>{if(typing)return typing();if(poke){const f=poke;poke=null;f()}
 const fitPick=()=>{if(!shown('picks')||!shown('ui'))return;const e=document.documentElement.style,fs=()=>parseFloat(e.getPropertyValue('--fs')),w=$('who'),u=$('tools').getBoundingClientRect(),hit=q=>q.right>u.left-3&&q.top<u.bottom+3,
     bad=()=>$('bal').getBoundingClientRect().top-$('g').getBoundingClientRect().top-(w.hidden?0:fs()*.62)<5||hit($('tx').getBoundingClientRect())||!w.hidden&&hit(w.getBoundingClientRect());
   while(fs()>14.3&&bad()){e.setProperty('--fs',Math.max(14.2,fs()*.95)+'px');Bal.draw()}};
-function pick(list,o={}){skipped(false);const p=$('picks');return live(new Promise(r=>{p.replaceChildren();const mk=el('small',o.key?'k':'',o.key?'這一步，會改變故事':'隨你的心意');mk.id='mk';p.append(mk);if(o.ask){const a=el('b','',o.ask);a.id='ask';p.append(a)}p.append(...list.map((t,i)=>{const b=el('button','pk');const f=o.face&&o.face[i]&&CAST[o.face[i]];if(f){b.classList.add('fc');const q=el('i'),m=el('img');m.src=f.img;m.alt='';const w=102/(f.hu*.86)*f.w;m.style.cssText=`width:${w}px;left:${51-f.fx*w}px;top:${35-(f.ey/f.h)*w*f.h/f.w}px`;q.append(m);b.append(q)}b.append(el('span','',t));b.style.animationDelay=i*.06+'s';b.onclick=()=>{if(b.t)return;[...p.children].forEach(x=>x.t=1);b.classList.add('y');sfx('pick',.7,1.5);setTimeout(()=>{p.hidden=true;Stage.put();Bal.draw();$('tap').focus({preventScroll:true});r(i)},CALM?0:170)};return b}));p.hidden=false;$('ui').hidden=false;Bal.draw();fitPick()}))}
+function pick(list,o={}){skipped(false);const p=$('picks');return live(new Promise(r=>{p.replaceChildren();const mk=el('small',o.key?'k':'',o.key?'這一步，會改變故事':'隨你的心意');mk.id='mk';p.append(mk);if(o.ask){const a=el('b','',o.ask);a.id='ask';p.append(a)}p.append(...list.map((t,i)=>{const b=el('button','pk');const f=o.face&&o.face[i]&&CAST[o.face[i]];if(f){b.classList.add('fc');const q=el('i'),m=el('img');m.src=f.img;m.alt='';const w=102/(f.hu*.86)*f.w;m.style.cssText=`width:${w}px;left:${51-f.fx*w}px;top:${35-(f.ey/f.h)*w*f.h/f.w}px`;q.append(m);b.append(q)}const sp=el('span');(t.match(/[^，。？！…、]+[，。？！…、」]*|[，。？！…、」]+/g)||[t]).forEach(w=>sp.append(el('u','',w)));b.append(sp);b.style.animationDelay=i*.06+'s';b.onclick=()=>{if(b.t)return;[...p.children].forEach(x=>x.t=1);b.classList.add('y');sfx('pick',.7,1.5);setTimeout(()=>{p.hidden=true;Stage.put();Bal.draw();$('tap').focus({preventScroll:true});r(i)},CALM?0:170)};return b}));p.hidden=false;$('ui').hidden=false;Bal.draw();fitPick()}))}
 /* 換場：黑色斜條掃過去 */
 async function wipe(f){if(CALM||skip){f();return wait(60)}const w=$('wipe');w.className='a';await wait(310);f();await wait(140);w.className='b';await wait(300)}
 const place=t=>{const p=$('place');clearTimeout(p.id_);if(!t){p.hidden=true;return}p.textContent=t;p.hidden=false;p.classList.remove('off');p.id_=setTimeout(()=>p.classList.add('off'),5200)};
@@ -246,7 +291,7 @@ function sheet(...kids){const o=$('menu'),w=el('div','fr');w.append(...kids);o.r
 const shut=()=>{$('menu').hidden=true;if(shown('title'))$('go1').focus({preventScroll:true});else(shown('end')?$('end').querySelector('button'):shown('dead')?$('dead').querySelector('button'):$('tap')).focus({preventScroll:true})};
 function menu(){
   const r=el('div','row');r.append(btn('繼續',shut,1),btn(()=>'音樂：'+(P.mus?'開':'關'),()=>{P.mus=P.mus?0:1;Snd.musicOn=!!P.mus;Snd.music();save()}),btn(()=>'自動播放：'+(P.auto?'開':'關'),()=>{P.auto=P.auto?0:1;save()}),btn('目錄',index));if(R&&!shown('title')&&!shown('end')&&!shown('dead')&&!shown('picks'))r.insertBefore(btn('快轉到下一個選項',()=>{shut();skipped(true)}),r.children[1]);if(R&&R.seg!=null&&!shown('title')&&typeof R.seg=='number'&&!R.end)r.append(btn('這一章重來',()=>open(R.seg)));r.append(btn('免費素材',credits));
-  const g=el('div');g.id='logs';g.tabIndex=0;LOG.slice(-90).forEach(([a,t])=>{const p=el('p');if(a)p.append(el('b','',a+'：'));p.append(t);g.append(p)});
+  const g=el('div');g.id='logs';g.tabIndex=0;LOG.slice(-90).forEach(([a,t])=>{const p=el('p');if(a)p.append(el('b','',a+'：'));t.split(/(（[^）]*）)/).forEach(x=>p.append(x[0]=='（'?el('em','',x):x));g.append(p)});
   sheet(el('h2','','選單'),r,...(LOG.length?[el('p','','剛剛說過的話'),g]:[]));g.scrollTop=9e9}
 const DEADS=CH.flatMap(c=>c.code.filter(x=>x[0]=='d').map(x=>x[1])).filter((x,i,a)=>a.indexOf(x)==i);
 let wiping=0;
