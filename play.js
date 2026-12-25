@@ -81,8 +81,8 @@ const Bal=(()=>{
   const FLAT={cap:1,rec:1,flour:1,note:1};
   function draw(){
     if(!cur||!shown('ui'))return;const{kind,k,seed}=cur,b=$('bal'),[W,H]=Stage.size,fs=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--fs')),flat=FLAT[kind],px=kind=='shout'?fs*1.75:flat?fs*1.05:fs*1.3,py=kind=='shout'?fs*1.35:flat?fs*.78:fs*.98;
-    const mw=Math.min(W-26,fs*(flat?30:27)),fit=mw+'/'+fs;const bulge=(a,h,L)=>kind=='shout'?2:kind=='mind'?Math.min(6.5,2.5+Math.max(0,a/h-1.7)*.7):Math.min(7.5,2.7+Math.max(0,a/h-1.7)*.8+Math.max(0,L-4)*.35);b.style.padding=`${py}px ${px}px`;b.style.maxWidth=mw+'px';if(cur.fit!=fit&&TX){cur.fit=fit;b.style.minWidth='';const pitch=parseFloat(getComputedStyle($('tx')).lineHeight),lim=(L,a)=>{const h=L*pitch/2+py,n=bulge(a,h,L);return Array.from({length:L},(_,l)=>2*(a*(1-Math.min(.99,(Math.abs(l-(L-1)/2)*pitch+fs*.42)/h)**n)**(1/n)-4))};
-      TX.wrap(mw-2*px,false,flat?null:L=>lim(L,mw/2));if(!flat){const r=TX.rows,L=r.length;let a=Math.max(...r)/2+px;while(a<mw/2&&lim(L,a).some((x,l)=>r[l]>x))a+=2;b.style.minWidth=Math.min(mw,2*a)+'px'}}
+    const mw=Math.min(W-26,fs*(flat?30:27)),fit=mw+'/'+fs;const bulge=(a,h,L)=>kind=='shout'?2:kind=='mind'?Math.min(6.5,2.5+Math.max(0,a/h-1.7)*.7):Math.min(7.5,2.7+Math.max(0,a/h-1.7)*.8+Math.max(0,L-4)*.35);b.style.padding=`${py}px ${px}px`;b.style.maxWidth=mw+'px';if(cur.fit!=fit&&TX){cur.fit=fit;b.style.minWidth='';const pitch=parseFloat(getComputedStyle($('tx')).lineHeight),lim=(L,a,m)=>{const h=L*pitch/2+py,n=bulge(a,h,L);return Array.from({length:L},(_,l)=>2*(a*(1-Math.min(.99,(Math.abs(l-(L-1)/2)*pitch+fs*.42)/h)**n)**(1/n)-m))};
+      TX.wrap(mw-2*px,false,flat?null:L=>lim(L,mw/2,4));if(!flat){const r=TX.rows,L=r.length;let a=Math.max(...r)/2+px;while(a<mw/2&&lim(L,a,fs*.6).some((x,l)=>r[l]>x))a+=2;b.style.minWidth=Math.min(mw,2*a)+'px'}}
     const w=b.offsetWidth,h=b.offsetHeight,sd=cur.side;let sh=Math.max(0,Math.min((W-w)/2-16,W*(Stage.port?.075:.135)))*(sd=='L'?-1:sd=='R'?1:0);b.style.left=sh+'px';
     let r=b.getBoundingClientRect();const g=$('g').getBoundingClientRect(),u=$('bs').getBoundingClientRect();if(!Stage.port&&u.width&&r.top-fs*.7<u.bottom&&r.right>u.left-8){const d=Math.min(r.right-u.left+8,r.left-g.left-10);if(d>0){sh-=d;b.style.left=sh+'px';r=b.getBoundingClientRect()}}
     const cx=(W/2+sh),cy=r.bottom-g.top-h/2,m=kind=='cap'||kind=='rec'?null:cur.to||Stage.mouth(k);let tip=null;
@@ -134,7 +134,7 @@ const Flow=(()=>{
             const c=f[m-1];if(c<Infinity&&(!best||c<best.c-1e-6)){const o=[];for(let j=m-1,l=L-1;l>0;l--){j=pv[l][j];o.push(at[j])}best={c,o}}}}
         return best};
       let g=solve(cost,shape)||shape&&solve(cost),torn=false;if(!g){torn=true;const k=cost.map((k,i)=>k<X?k:i<n-1&&!open.test(c[i])&&!shut.test(c[i+1])?40:X);g=solve(k,shape)||solve(k)}
-      rows=[];if(g){const e=[0,...g.o,n];for(let i=1;i<e.length;i++)rows.push(x1[e[i]-1]-x0[e[i-1]])}
+      rows=[];if(g){g.o.sort((a,b)=>a-b);const e=[0,...g.o,n];for(let i=1;i<e.length;i++)rows.push(x1[e[i]-1]-x0[e[i-1]])}
       if(g)for(const i of g.o){if(is(i-1,'　'))cs[i-1].classList.add('h');cs[i-1].after(el('br'))}
       return torn}
     return{cs,wrap,get rows(){return rows}}}})();
