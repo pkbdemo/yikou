@@ -1,4 +1,5 @@
-The font files in this folder are subsets: only the characters the game uses were kept.
+This licence is for the font files (*.woff2) only, not for the story, the pictures or the code.
+The font files are subsets: only the characters the game uses were kept.
 
 line.woff2  Shippori Antique B1
     Copyright 2020 The Shippori Antique Project Authors (https://github.com/fontdasu/ShipporiAntique)

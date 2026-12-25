@@ -28,4 +28,4 @@
 | [霞鶩文楷（LXGW WenKai TC）](https://github.com/lxgw/LxgwWenkaiTC) | LXGW | SIL OFL 1.1 | 寫在麵粉上、紙條上的字 |
 | [Versilian Community Sample Library](https://github.com/sgossner/VCSL) | Versilian Studios | CC0 1.0 | 音樂用的樂器聲 |
 
-字型的版權和授權全文在 [OFL.txt](OFL.txt)。
+字型的版權和授權全文在 [fonts/OFL.txt](fonts/OFL.txt)。
